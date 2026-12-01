@@ -122,3 +122,8 @@ The training catalog is currently copied as a JSON file. It does not stream
 changes automatically. The export contains approved guide text, and the
 separate database stores its imported public copies; neither deployment
 connects to the other's database.
+
+The current development database contains training categories but no guide
+records. The public training page therefore presents its empty-library state
+until a guide is authored, reviewed, and published. This does not affect access:
+public training pages remain available without a sign-in.

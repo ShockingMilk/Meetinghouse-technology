@@ -2,10 +2,12 @@
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from .forms import BuildingReportFilterForm
+from .broadcast_logs import export_json, filter_events, read_broadcast_logs
+from .forms import BroadcastLogFilterForm, BuildingReportFilterForm
 from .reporting import (
     REPORTS,
     csv_response,
@@ -116,3 +118,81 @@ def reports(request):
             "coverage": coverage,
         },
     )
+
+
+@login_required
+def broadcast_logs(request):
+    """Present recent Broadcast controller logs without changing their source."""
+    data = read_broadcast_logs()
+    components = sorted({
+        (event['component_key'], event['component']) for event in data['events']
+    }, key=lambda item: item[1].casefold())
+    form = BroadcastLogFilterForm(
+        request.GET or None,
+        components=components,
+        sessions=data['session_choices'],
+        sources=data['sources'],
+    )
+    valid = form.is_valid()
+    filters = form.cleaned_data if valid else {}
+    events = filter_events(
+        data['events'],
+        {
+            'q': filters.get('search'),
+            'severity': filters.get('severity'),
+            'component': filters.get('component'),
+            'event_type': filters.get('event_type'),
+            'start': filters.get('date_from'),
+            'end': filters.get('date_to'),
+            'session': filters.get('session'),
+            'source': filters.get('source'),
+            'quick': filters.get('quick'),
+        },
+        current_session=data['current_session'],
+    )
+    for index, event in enumerate(events):
+        event['nearby_events'] = [
+            other for other in events[max(0, index - 2):index + 3]
+            if other['id'] != event['id']
+            and other['session'] == event['session']
+            and abs((other['timestamp'] - event['timestamp']).total_seconds()) <= 600
+        ][:4]
+    if request.GET.get('export') == 'json' and valid:
+        response = HttpResponse(export_json(events), content_type='application/json; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="broadcast-log-events.json"'
+        return response
+
+    counts = {
+        'critical': sum(item['severity'] == 'critical' for item in data['events']),
+        'errors': sum(item['severity'] == 'error' for item in data['events']),
+        'warnings': sum(item['severity'] == 'warning' for item in data['events']),
+        'total': len(data['events']),
+    }
+    distribution = []
+    total = len(events)
+    for label, severity, css_class in (
+        ('Critical', 'critical', 'critical'),
+        ('Errors', 'error', 'error'),
+        ('Warnings', 'warning', 'warning'),
+        ('Information', 'info', 'info'),
+    ):
+        count = sum(item['severity'] == severity for item in events)
+        distribution.append((label, round(count * 100 / total) if total else 0, css_class))
+    paginator = Paginator(events, 50)
+    page = paginator.get_page(request.GET.get('page'))
+    query_without_page = request.GET.copy()
+    query_without_page.pop('page', None)
+    query_without_page.pop('export', None)
+    auto_refresh = request.GET.get('auto_refresh') == '1'
+    return render(request, 'management/broadcast_logs.html', {
+        **data,
+        'form': form,
+        'counts': counts,
+        'distribution': distribution,
+        'events': page,
+        'page': page,
+        'result_count': paginator.count,
+        'query_without_page': query_without_page.urlencode(),
+        'auto_refresh': auto_refresh,
+        'generated_at': timezone.now(),
+    })

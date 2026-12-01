@@ -33,7 +33,7 @@ The public Wi-Fi is Church-managed and may use a captive portal or client isolat
 
 ## Milestone 2 — Mobile-first equipment wizard
 
-**Status: Implemented; validation and user review remain**
+**Status: Implemented and covered by tests; phone and desktop review remains**
 
 The wizard is the main guided path for adding and editing equipment. It uses existing `Asset` and `Room` models, leaves Django Admin available, and stores resumable drafts in the database.
 
@@ -51,11 +51,11 @@ Draft behavior:
 - Keep a new room if the equipment draft is later discarded; room quick-add is a separate, immediate save.
 - Edit existing equipment through the same steps, keeping the existing record unchanged until final confirmation.
 
-Before calling this milestone complete, run the wizard tests and manually review the workflow at phone and desktop widths, including incomplete drafts, invalid fields, duplicate inventory numbers, room quick-add, edit confirmation, and cancellation.
+The Django suite covers the guided flow, including incomplete drafts, invalid fields, duplicate inventory numbers, room quick-add, edit confirmation, and cancellation. Review the workflow at phone and desktop widths before deployment.
 
 ## Milestone 3 — Room assessment and room inventory integration
 
-**Status: Implemented; generate and apply the RoomAssessment migration**
+**Status: Complete; migrations 0003 and 0008 are applied**
 
 - Keep `Room` as the current room record and preserve assessment history in the separate `RoomAssessment` model.
 - Show room priority, equipment count, latest assessment, and latest follow-up status in the room overview.
@@ -71,18 +71,18 @@ The assessment form captures overall, audio, video, network, printing, assistive
 
 ## Phase 2.4 — Maintenance and equipment lifecycle management
 
-**Status: Implemented; run the generated inventory migration and full regression suite**
+**Status: Complete; migration history and regression suite validated**
 
 - Maintain dated service history with activity type, result, action, costs, and follow-up resolution.
 - Support explicit recurring inspection schedules linked to completed maintenance records.
-- Calculate due dates, follow-up states, and lifecycle warning windows when pages load; no task scheduler or notification infrastructure is used.
+- Calculate due dates, follow-up states, and lifecycle warning windows when pages load; no task scheduler is used.
 - Integrate maintenance summaries into asset and room detail pages and the authenticated management dashboard.
 - Provide lifecycle review, replacement planning, and filtered CSV reporting with formula-injection protection.
 - Preserve FMG authorization boundaries and never infer that a missing date is expired.
 
 ## Milestone 5 — Supporting inventory relationships
 
-**Status: Implemented in Phase 2.5; migration generated, application and validation pending**
+**Status: Complete in Phase 2.5; inventory migrations through 0008 are applied**
 
 Provide authenticated management workflows for inventory relationships:
 
@@ -92,29 +92,44 @@ Provide authenticated management workflows for inventory relationships:
 - Broadcast workflow records that validate the existing direct-to-Zoom and OBS paths.
 - Building technology assessments.
 
-Connections, dependencies, specifications, compatibility evidence, and replacement
-reviews now have management views and asset/room integration. Installed software
-and broadcast workflows remain the source of truth for software/workflow records.
-Apply the generated inventory migration, then run system checks and the full test
-suite before treating this milestone as validated.
+Connections, dependencies, specifications, compatibility evidence, replacement
+reviews, installed software, and documented broadcast workflows have management
+views and asset/room integration. These records document configurations and
+evidence; they do not authorize changes to managed equipment.
 
 ## Phase 2.6 — Building technology dashboard and reporting
 
-**Status: Implemented; Django checks and regression suite pending**
+**Status: Complete; Django checks and regression suite pass**
 
 The authenticated overview now calculates inventory, room coverage, maintenance,
 lifecycle, compatibility, attention priority, and recent activity summaries from
 existing records. The management report area provides validated filters,
 pagination, CSV export, and browser print layouts for inventory, rooms,
 maintenance, lifecycle, compatibility, and ownership. The training-only URL
-configuration remains limited to training pages. Validate the generated
-Phase 2.5 migration and the full test suite in the project containers.
+configuration remains limited to training pages.
 
-## Milestone 6 — Training content
+## Phase 2.7 — Training management and public documentation
 
-**Status: Planned**
+**Status: Authoring and publication workflow implemented; guide content remains to be written and published**
 
-Replace the training landing-page placeholders with concise, task-based instructions for audio, video and Zoom, printing, and assistive listening. Training remains open without an application login. Exclude management records, credentials, member information, and sensitive network details.
+Training includes public guide browsing and authenticated authoring, review,
+revision history, publishing, and catalog export/import. Public training remains
+open without a site login. The development database currently has no guide
+records; prepare concise instructions for audio, video and Zoom, printing, and
+assistive listening as content is approved. Do not publish management records,
+credentials, member information, or sensitive network details.
+
+## Phase 2.8 — Operational notifications and Broadcast Logs foundation
+
+**Status: Operational notifications and read-only Broadcast Logs implemented**
+
+The authenticated management workspace includes notification search and
+filters, acknowledgement/resolution workflows, and event history. Broadcast
+Logs reads bounded, sanitized tails of the separate controller's current
+rotating text logs. It is management-only and read-only. The controller does
+not yet emit structured events or authoritative component health; session
+groupings are inferred from lifecycle messages. See
+[BROADCAST_LOGS.md](BROADCAST_LOGS.md).
 
 ## Milestone 7 — Deployment and operations
 
@@ -128,7 +143,11 @@ Replace the training landing-page placeholders with concise, task-based instruct
 
 The local Docker setup is for development and review. It is not evidence that the meetinghouse network will route to the host.
 
-## Acceptance checklist for the current wizard
+## Deployment and manual review checklist
+
+Local Django checks and tests cover application behavior. The following items
+still require deployment or hands-on verification; a development test cannot
+confirm actual meetinghouse network routing or device behavior.
 
 - [ ] Training opens without a website login from both approved building networks.
 - [ ] Management and inventory require sign-in, including when opened from either building network.
@@ -152,4 +171,4 @@ The local Docker setup is for development and review. It is not evidence that th
 - [ ] Adding equipment from a room preselects that room in the existing wizard.
 - [ ] The inventory filter can show only unassigned equipment.
 - [ ] Admin can review saved assessments but cannot edit or delete historical entries.
-- [ ] Room assessment tests and Django system checks pass after migration `0003` is generated and applied.
+- [ ] Room assessment tests and Django system checks pass against the deployed release; inventory migrations through `0008` are applied in development.

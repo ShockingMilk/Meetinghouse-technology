@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Broadcast Logs{% endblock %}
+{% block content %}
+<div class="page-heading broadcast-page-heading">
+  <div><p class="eyebrow">BROADCAST OPERATIONS</p><h1>Broadcast Logs</h1><p class="lede">Review recent events reported by the separate Meetinghouse Broadcast controller.</p></div>
+  <div class="broadcast-toolbar">
+    <a class="button button-secondary" href="?{% if query_without_page %}{{ query_without_page }}&amp;{% endif %}refresh={{ generated_at|date:'U' }}">Refresh</a>
+    {% if auto_refresh %}<a class="button button-secondary" href="?{% if query_without_page %}{{ query_without_page }}&amp;{% endif %}auto_refresh=0">Pause refresh</a>{% else %}<a class="button button-secondary" href="?{% if query_without_page %}{{ query_without_page }}&amp;{% endif %}auto_refresh=1">Auto-refresh</a>{% endif %}
+    <a class="button" href="?{% if query_without_page %}{{ query_without_page }}&amp;{% endif %}export=json">Download JSON</a>
+  </div>
+</div>
+
+<section class="panel broadcast-source-status" aria-labelledby="source-status-heading">
+  <div class="broadcast-state-mark broadcast-state-{{ state }}" aria-hidden="true"></div>
+  <div><p class="eyebrow">MONITORING DATA</p><h2 id="source-status-heading">{{ state_label }}</h2><p>{{ state_message }}</p><small>Last log update: {% if last_updated %}{{ last_updated|date:"M j, Y · g:i A T" }}{% else %}Not available{% endif %} · Page read: {{ read_at|date:"g:i:s A T" }}</small></div>
+  <div class="broadcast-source-files"><strong>Read-only sources</strong>{% for source in sources %}<span>{{ source }}</span>{% empty %}<span>No log files connected</span>{% endfor %}</div>
+</section>
+
+<section class="broadcast-metrics" aria-label="Log event summary">
+  <article class="metric-card"><span class="metric-icon" aria-hidden="true">!</span><div><span class="eyebrow">CRITICAL</span><strong>{{ counts.critical }}</strong></div></article>
+  <article class="metric-card"><span class="metric-icon attention" aria-hidden="true">×</span><div><span class="eyebrow">ERRORS</span><strong>{{ counts.errors }}</strong></div></article>
+  <article class="metric-card"><span class="metric-icon" aria-hidden="true">△</span><div><span class="eyebrow">WARNINGS</span><strong>{{ counts.warnings }}</strong></div></article>
+  <article class="metric-card"><span class="metric-icon" aria-hidden="true">≋</span><div><span class="eyebrow">RECENT EVENTS</span><strong>{{ counts.total }}</strong></div></article>
+</section>
+<p class="muted">Summary counts cover the retained log window; the distribution and event list follow the filters below.</p>
+
+<section class="panel broadcast-components" aria-labelledby="components-heading">
+  <div class="section-heading"><div><p class="eyebrow">OBSERVED ACTIVITY</p><h2 id="components-heading">Component status</h2></div><span class="muted">Silence in a log does not confirm healthy operation.</span></div>
+  <div class="broadcast-component-list">{% for item in component_activity %}<div class="broadcast-component"><span class="broadcast-component-dot" aria-hidden="true"></span><strong>{{ item.name }}</strong><span class="status-pill {% if item.status == 'Unknown' %}status-review{% elif item.status == 'Problem reported' %}severity-error{% endif %}">{{ item.status }}</span>{% if item.last_event %}<small>{{ item.last_event|date:"M j · g:i A" }}</small>{% endif %}</div>{% endfor %}</div>
+</section>
+
+<section class="panel broadcast-filter-panel" aria-labelledby="broadcast-filter-heading">
+  <div class="section-heading"><div><p class="eyebrow">FIND AN EVENT</p><h2 id="broadcast-filter-heading">Search and filters</h2></div></div>
+  {% if form.errors %}<div class="message error" role="alert">Some filters were invalid. Review the highlighted values.</div>{% endif %}
+  <form method="get" class="broadcast-filter-form">
+    <div class="field broadcast-search-field"><label for="id_search">Search text</label>{{ form.search }}{{ form.search.errors }}</div>
+    <div class="field"><label for="id_severity">Severity</label>{{ form.severity }}{{ form.severity.errors }}</div>
+    <div class="field"><label for="id_component">Component</label>{{ form.component }}{{ form.component.errors }}</div>
+    <div class="field"><label for="id_event_type">Event type</label>{{ form.event_type }}{{ form.event_type.errors }}</div>
+    <div class="field"><label for="id_date_from">From</label>{{ form.date_from }}{{ form.date_from.errors }}</div>
+    <div class="field"><label for="id_date_to">To</label>{{ form.date_to }}{{ form.date_to.errors }}</div>
+    <div class="field"><label for="id_session">Broadcast session</label>{{ form.session }}{{ form.session.errors }}</div>
+    <div class="field"><label for="id_source">Source log</label>{{ form.source }}{{ form.source.errors }}</div>
+    <div class="field"><label for="id_quick">Quick filter</label>{{ form.quick }}{{ form.quick.errors }}</div>
+    <div class="broadcast-filter-actions"><button class="button" type="submit">Apply filters</button><a class="button button-secondary" href="{% url 'management:broadcast_logs' %}">Clear filters</a></div>
+  </form>
+  <div class="broadcast-quick-filters" aria-label="Quick filters">
+    <span>Quick:</span><a href="?quick=">All events</a><a href="?quick=errors">Errors and critical</a><a href="?quick=warnings">Warnings and above</a><a href="?quick=current-session">Current session</a><a href="?quick=last-hour">Last hour</a><a href="?quick=last-day">Last 24 hours</a>
+  </div>
+</section>
+
+<section class="panel broadcast-distribution" aria-labelledby="distribution-heading">
+  <div class="section-heading"><div><p class="eyebrow">CURRENT LOG WINDOW</p><h2 id="distribution-heading">Event distribution</h2></div><span>{{ result_count }} matching event{{ result_count|pluralize }}</span></div>
+  <div class="broadcast-distribution-bars" role="img" aria-label="Severity counts across the recent log window">
+    {% for label,value,css_class in distribution %}<div class="broadcast-distribution-row"><span>{{ label }}</span><div class="broadcast-bar-track"><span class="broadcast-bar {{ css_class }}" style="width:{{ value }}%"></span></div><strong>{{ value|floatformat:0 }}%</strong></div>{% empty %}<p class="empty-state">Distribution appears when readable events are available.</p>{% endfor %}
+  </div>
+</section>
+
+<section class="panel broadcast-events-panel" aria-labelledby="event-table-heading">
+  <div class="section-heading"><div><p class="eyebrow">NEWEST FIRST</p><h2 id="event-table-heading">Event records</h2></div><span>Showing {{ events.start_index|default:0 }}–{{ events.end_index|default:0 }} of {{ result_count }}</span></div>
+  {% if events %}<div class="table-scroll"><table class="data-table broadcast-events-table"><thead><tr><th>Timestamp</th><th>Severity</th><th>Component</th><th>Event type</th><th>Message</th><th>Session</th><th>Details</th></tr></thead><tbody>
+    {% for event in events %}<tr>
+      <td class="broadcast-timestamp">{{ event.timestamp|date:"M j, Y · g:i:s A" }}</td>
+      <td><span class="status-pill severity-{{ event.severity }}">{{ event.severity_label }}</span></td>
+      <td>{{ event.component }}</td><td>{{ event.event_type|title }}</td><td class="broadcast-message">{{ event.message }}</td><td>{{ event.session }}</td>
+      <td><details class="broadcast-event-details"><summary>View record</summary><div class="broadcast-record-detail"><dl><dt>Source</dt><dd>{{ event.source }} · tail entry {{ event.line_number }}</dd><dt>Component logger</dt><dd>{{ event.component_key }}</dd><dt>Session</dt><dd>{{ event.session }}</dd><dt>Sanitized source record (text format)</dt><dd><pre id="record-{{ forloop.counter }}">{{ event.raw }}</pre></dd></dl>{% if event.nearby_events %}<h3>Nearby events</h3><ul>{% for nearby in event.nearby_events %}<li>{{ nearby.timestamp|date:"g:i:s A" }} · {{ nearby.component }} · {{ nearby.message }}</li>{% endfor %}</ul>{% endif %}<button class="button button-secondary button-small" type="button" data-copy-target="record-{{ forloop.counter }}">Copy details</button></div></details></td>
+    </tr>{% endfor %}
+  </tbody></table></div>
+  {% if page.paginator.num_pages > 1 %}<nav class="pagination" aria-label="Event pages">{% if page.has_previous %}<a href="?{% if query_without_page %}{{ query_without_page }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?{% if query_without_page %}{{ query_without_page }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+  {% else %}<div class="empty-state"><strong>No events match these filters</strong><span>Clear filters or confirm that the Broadcast log directory is connected and contains supported entries.</span></div>{% endif %}
+</section>
+<p class="broadcast-read-only-note">This page reads log files only. It cannot control OBS, Zoom, cameras, or the Broadcast controller.</p>
+<script src="{% static 'js/broadcast-logs.js' %}" defer></script>
+{% endblock %}

@@ -71,3 +71,28 @@ class BuildingReportFilterForm(forms.Form):
         if start and end and start > end:
             self.add_error('date_to', 'End date must be on or after start date.')
         return cleaned
+
+
+class BroadcastLogFilterForm(forms.Form):
+    search = forms.CharField(required=False, label='Search', widget=forms.TextInput(attrs={'placeholder': 'Search messages and components'}))
+    severity = forms.ChoiceField(required=False, choices=[('', 'All severities'), ('critical', 'Critical'), ('error', 'Error'), ('warning', 'Warning'), ('info', 'Information'), ('error-or-critical', 'Errors and critical'), ('warning-or-higher', 'Warnings and above')])
+    component = forms.ChoiceField(required=False, choices=[('', 'All components')])
+    event_type = forms.ChoiceField(required=False, choices=[('', 'All event types'), ('error', 'Errors'), ('exception', 'Exceptions'), ('warning', 'Warnings'), ('activity', 'Activity')])
+    date_from = forms.DateTimeField(required=False, widget=forms.DateTimeInput(attrs={'type': 'datetime-local'}))
+    date_to = forms.DateTimeField(required=False, widget=forms.DateTimeInput(attrs={'type': 'datetime-local'}))
+    session = forms.ChoiceField(required=False, choices=[('', 'All sessions')])
+    source = forms.ChoiceField(required=False, choices=[('', 'All source logs')])
+    quick = forms.ChoiceField(required=False, choices=[('', 'Choose a quick filter'), ('errors', 'Errors and critical'), ('warnings', 'Warnings and above'), ('current-session', 'Current session'), ('last-hour', 'Last hour'), ('last-day', 'Last 24 hours')])
+
+    def __init__(self, *args, components=(), sessions=(), sources=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['component'].choices = [('', 'All components'), *((value, label) for value, label in components)]
+        self.fields['session'].choices = [('', 'All sessions'), *((value, value) for value in sessions)]
+        self.fields['source'].choices = [('', 'All source logs'), *((value, value) for value in sources)]
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get('date_from'), cleaned.get('date_to')
+        if start and end and start > end:
+            self.add_error('date_to', 'End date must be on or after the start date.')
+        return cleaned

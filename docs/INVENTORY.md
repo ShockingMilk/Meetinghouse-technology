@@ -148,7 +148,10 @@ incomplete lifecycle fields are **Informational**. A passed warranty date does n
 mean equipment failed, unknown dates do not count as expired, unknown compatibility
 is not treated as incompatible, and an open follow-up alone does not mean equipment is unusable. Existing
 `LIFECYCLE_WARNING_DAYS` and `MAINTENANCE_DUE_SOON_DAYS` settings control the
-warning windows. No background jobs or notifications are used.
+warning windows. This inventory and reporting workflow uses no background
+scheduler. Operational notifications are managed separately in the signed-in
+Notifications workspace; that workflow does not replace the source inventory,
+maintenance, or assessment records.
 
 The management **Reports** page includes inventory, room inventory and assessment,
 maintenance and inspections, lifecycle and replacement planning, compatibility,

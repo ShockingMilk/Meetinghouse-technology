@@ -265,6 +265,15 @@ class NotificationPageTests(TestCase):
         self.assertContains(response, "Acknowledged issue")
         self.assertNotContains(response, "Resolved issue")
 
+    def test_empty_notification_queue_uses_inset_empty_state(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("notifications:list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Notification queue")
+        self.assertContains(response, 'class="notification-empty-state"')
+
     def test_notification_list_can_filter_by_status(self):
         self.client.force_login(self.user)
 

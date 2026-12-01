@@ -1,6 +1,6 @@
 # Meetinghouse Technology
 
-A Django application for documenting and supporting technology used in a meetinghouse. The management area requires sign-in; training pages are open without sign-in. The current proof of concept provides a management dashboard, searchable equipment inventory, room assessments, asset detail pages, and a training landing page.
+A Django application for documenting and supporting technology used in a meetinghouse. Management, inventory, notifications, reporting, and Broadcast Logs require sign-in. Public training pages do not. The application includes guided inventory entry, room assessments, maintenance and lifecycle planning, compatibility records, operational notifications, reporting, and a read-only view of Broadcast controller logs.
 
 > This is a local planning and documentation tool. It does not replace Church policy, FMG processes, or required authorization. Keep management endpoints off the public Internet; building public-network access is distinct from Internet access.
 
@@ -8,6 +8,7 @@ A Django application for documenting and supporting technology used in a meeting
 
 - **Management dashboard** — building inventory mix, room assessment coverage, attention priorities, maintenance queues, lifecycle planning, compatibility indicators, and recent activity.
 - **Building reports** — filtered and paginated inventory, room, maintenance, lifecycle, compatibility, and ownership reports with safe CSV export and print-friendly pages.
+- **Broadcast Logs** — authenticated, read-only review of recent Meetinghouse Broadcast controller logs, with filters, event details, inferred sessions, and JSON export.
 - **Technology inventory** — search by asset name or inventory number; filter by category and ownership; prepare individual or batch equipment label references.
 - **Room workspace** — review room priorities, assigned equipment, assessment history, and follow-up needs; add equipment directly to a room.
 - **Room assessments** — record dated, append-only condition snapshots for audio, video, network, printing, assistive listening, power, and overall room status.
@@ -16,9 +17,11 @@ A Django application for documenting and supporting technology used in a meeting
 - **Connections and compatibility** — map directional equipment connections and operational dependencies (including existing installed software or named external services), capture structured specifications and evidence, and review the impact of a proposed replacement without adding it to inventory.
 - **Asset records** — view asset identity, location, status, connections, installed software, camera presets, and notes.
 - **Administration** — Django admin at `/admin/` for managing records.
-- **Training** — a starter page for audio, video/Zoom, printing, and assistive listening material.
+- **Training** — public guide browsing plus authenticated guide authoring, review, revision history, and publication. The current development database has no guide records yet, so public content appears after guides are authored and published.
 
-The application is an early POC. Room assessments, guided equipment entry, maintenance, lifecycle planning, and relationship review cover core inventory operations. Software and broadcast workflow management remain planned. See [docs/INVENTORY.md](docs/INVENTORY.md) for inventory guidance and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the staged roadmap.
+The application remains an early POC. The Broadcast Logs page reads the separate controller's current rotating text logs; it does not provide controller actions or authoritative component health. See [docs/BROADCAST_LOGS.md](docs/BROADCAST_LOGS.md) for its source format and setup, [docs/INVENTORY.md](docs/INVENTORY.md) for inventory guidance, and [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for the current feature, database, and verification snapshot.
+
+The management layout adapts to phones with a three-column navigation grid and touch-sized links. Long tables remain horizontally scrollable, and filter forms stack into one column on narrow screens.
 
 ## Who can access each part
 
@@ -26,7 +29,7 @@ The management and training areas have different access requirements:
 
 | Area | Sign-in | Intended network availability |
 | --- | --- | --- |
-| Management dashboard (`/`), inventory (`/inventory/`), and Django administration (`/admin/`) | **Sign-in required.** These pages are for authorized technology administrators. | Available to administrators on both the public and private building networks, with the private network as the primary access route. |
+| Management dashboard (`/`), inventory (`/inventory/`), notifications, reports, Broadcast Logs (`/management/broadcast-logs/`), and Django administration (`/admin/`) | **Sign-in required.** These pages are for authorized technology administrators. | Available to administrators on both the public and private building networks, with the private network as the primary access route. |
 | Training (`/training/`) | **No sign-in required.** Anyone who needs operating instructions should be able to open them directly. | Available on both networks, with the public network as the primary access route. |
 
 Here, “public network” means the building's public network; it does not mean the public Internet. These are the intended access goals. The normal development site runs locally with both areas. The management deployment includes authenticated management areas and the no-login training page. The separate training deployment routes only to training and omits management, login, and administration URLs and links. Network routing and production deployment still need to be configured. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
@@ -48,24 +51,21 @@ Here, “public network” means the building's public network; it does not mean
    docker compose up --build -d
    ```
 
-4. Check the migration state and generate migrations for model changes:
+4. Check the migration state and Django configuration:
 
    ```sh
-   sudo docker compose exec web python manage.py showmigrations inventory
-   sudo docker compose exec web python manage.py makemigrations inventory
+   sudo docker compose exec web python manage.py showmigrations
    sudo docker compose exec web python manage.py makemigrations --check --dry-run
    sudo docker compose exec web python manage.py check
    ```
 
-   Migration `0002` contains the data-preserving model cleanup from the previous
-   phase. `RoomAssessment` and persistent guided-entry drafts each require a
-   migration when not already present.
-   Review the generated migration under `apps/inventory/migrations/`; keep
-   existing migrations unchanged. If Django asks whether
-   `local_managment_status` was renamed to `local_management_status`, confirm
-   the rename so existing values are preserved.
+   The checked-in inventory migrations run through `0008`; notifications and
+   training each have their own initial migration. Broadcast Logs adds no
+   database models. `makemigrations --check --dry-run` should report no changes
+   unless you intentionally changed a model. When a model change is intended,
+   create and review its migration before applying it.
 
-5. Once the checks pass and the migrations look correct, migrate and create an administrator:
+5. Apply outstanding migrations and create an administrator only for a new database:
 
    ```sh
    sudo docker compose exec web python manage.py migrate
@@ -80,6 +80,11 @@ Here, “public network” means the building's public network; it does not mean
    - <http://127.0.0.1:8000/training/> — training page; **no sign-in required**.
 
 To start the system again after stopping it, run `docker compose up -d` from the repository root. To stop it, run `docker compose down`; this retains the development database volume.
+
+The development Compose file mounts `../meetinghouse-broadcast/logs` read-only
+at `/broadcast-logs` for the signed-in Broadcast Logs page. The training-only
+Compose profile does not mount those logs and does not register management
+routes.
 
 By default the site binds to localhost on port `8000`. Change `WEB_PORT` in `.env` to use another local port.
 
@@ -167,7 +172,7 @@ DJANGO_SETTINGS_MODULE=config.settings.development python manage.py runserver
 ## Project map
 
 ```text
-apps/                  Django management, inventory, and training apps
+apps/                  Django management, inventory, notifications, and training apps
 config/                Project URLs and environment settings
 templates/             HTML templates
 static/css/site.css    Shared application styles
@@ -184,4 +189,4 @@ docs/                  Architecture, development, deployment, policy, and invent
 - Keep the management deployment off the public Internet. Building public-network access is distinct from Internet access.
 - Deploy public-network training with the separate training-only profile; do not include management routes or its database.
 
-Read [docs/CHURCH_POLICY.md](docs/CHURCH_POLICY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) before making operational or deployment changes.
+Read [docs/CHURCH_POLICY.md](docs/CHURCH_POLICY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) before making operational or deployment changes. For the current feature inventory and verification limits, see [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).

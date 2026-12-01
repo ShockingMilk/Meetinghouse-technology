@@ -11,6 +11,8 @@ building technology.
 - Inventory: assets, rooms, connections, operational dependencies, structured
   specifications, compatibility evidence, software, maintenance, and assessments.
 - Training: user-facing instructions and documentation.
+- Notifications: authenticated operational notification workflows in the
+  management deployment.
 
 ## Development workstation
 
@@ -66,12 +68,9 @@ PostgreSQL if the deployment grows.
 
 Development and deployment settings are separate.
 
-The private management application must not be exposed publicly.
+The private management application must not be exposed to the public Internet.
 
-A future public training deployment should use a separate
-training-only deployment.
-
-The training deployment uses `config.settings.training` and
+The public training deployment uses `config.settings.training` and
 `config.training_urls`, with its own SQLite database and persistent data
 volume. It exposes only public training pages. It does not include management,
 inventory, login, or Django admin routes. Editors publish guides in the private
@@ -120,3 +119,26 @@ does not include management dashboards or reports.
 headings, and CSV escaping. The paginated HTML report and CSV export apply the
 same validated filters. CSV excludes free-text notes and network details. Printed
 reports use browser print styles; the project does not generate PDF files.
+
+## Access boundary
+
+The normal management URL configuration protects the dashboard, inventory,
+notifications, reports, Broadcast Logs, and training authoring with sign-in.
+Public training guide browsing is open. The separate training-only URL
+configuration registers only the public training pages; a request for
+`/management/broadcast-logs/` there returns not found. On phones, the shared
+sidebar becomes a three-column navigation grid with a visible sign-out action;
+wide tables scroll within their own container so the page itself remains
+readable.
+
+## Broadcast log integration
+
+`apps.management.broadcast_logs` reads bounded tails of the separate Broadcast
+project's rotating log files from the configured `BROADCAST_LOG_DIR`. It only
+opens a fixed list of filenames and the development/production mount should be
+read-only. It parses the existing timestamp/severity/logger/message text format,
+does not create database copies, and does not call the Broadcast controller.
+Sessions are inferred from controller lifecycle entries. The current source
+does not expose authoritative component health, structured metadata, or stable
+session IDs; the UI labels missing component activity Unknown. See
+[`BROADCAST_LOGS.md`](BROADCAST_LOGS.md).

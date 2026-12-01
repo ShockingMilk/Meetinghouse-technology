@@ -51,12 +51,24 @@ Do not use a shared or default password.
 
 ## Database setup
 
-docker compose exec web python manage.py makemigrations
+docker compose exec web python manage.py showmigrations
+docker compose exec web python manage.py makemigrations --check --dry-run
+docker compose exec web python manage.py check
 docker compose exec web python manage.py migrate
+
+Create a migration only after an intentional model change. Review generated
+migration files before applying them. The current inventory migration history
+ends at `0008`; Broadcast Logs adds no models.
 
 ## Run tests
 
 docker compose exec web python manage.py test
+
+The development Compose setup mounts the sibling
+`../meetinghouse-broadcast/logs` directory read-only at `/broadcast-logs`.
+The management page reads the configured logs when `BROADCAST_LOG_DIR` points
+to that path. It does not change the Broadcast controller. The training-only
+profile does not receive this mount.
 
 ## View application logs
 

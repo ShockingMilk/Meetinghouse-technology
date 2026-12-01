@@ -10,6 +10,11 @@
 - Zoom.
 - Optional OBS Studio.
 
+The authenticated Meetinghouse Technology site includes a read-only Broadcast
+Logs page for recent controller log activity. It does not control OBS, Zoom, the
+camera, or audio. The current controller emits rotating text logs rather than
+structured health events; see [BROADCAST_LOGS.md](BROADCAST_LOGS.md) for details.
+
 ## Physical signal path
 
 PTZ camera
