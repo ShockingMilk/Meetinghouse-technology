@@ -4431,3 +4431,37 @@ tbody tr:hover {
         font-size: 11px;
     }
 }
+
+/* Keep wide record tables inside their panels and scroll within the table. */
+.table-scroll {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    border-radius: 8px;
+}
+
+.table-scroll:focus-visible {
+    outline-offset: -3px;
+}
+
+.table-scroll > table {
+    width: max-content;
+    min-width: 100%;
+}
+
+.table-scroll th {
+    white-space: nowrap;
+}
+
+.table-scroll td {
+    max-width: 28rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.report-results {
+    min-width: 0;
+}

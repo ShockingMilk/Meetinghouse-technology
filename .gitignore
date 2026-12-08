@@ -25,6 +25,7 @@ static/branding/site-logo.*
 .env
 .env.*
 !.env.example
+!.env.production.example
 !.env.training.example
 secrets/
 credentials/
@@ -32,6 +33,7 @@ credentials/
 # Local build data
 data/*
 !data/.gitkeep
+/backups/
 
 # IDE
 .idea/

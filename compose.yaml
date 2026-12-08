@@ -19,6 +19,7 @@ services:
     volumes:
       - .:/app
       - meetinghouse_data:/app/data
+      - ${MEETINGHOUSE_BACKUP_PATH:-../meetinghouse-backups}:/backups
       - ../meetinghouse-broadcast/logs:/broadcast-logs:ro
 
     ports:

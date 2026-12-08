@@ -18,8 +18,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . /app
 
 RUN mkdir -p /app/data /app/staticfiles \
-    && DJANGO_SETTINGS_MODULE=config.settings.production \
-       DJANGO_SECRET_KEY=build-only-static-collection-key \
+    && DJANGO_SETTINGS_MODULE=config.settings.development \
        python manage.py collectstatic --noinput
 
 EXPOSE 8000

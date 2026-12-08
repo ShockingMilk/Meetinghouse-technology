@@ -1,13 +1,13 @@
 # Project Status and Handoff
 
-Inspection date: December 1, 2026.
+Inspection date: December 7, 2026.
 
 ## Repository and application shape
 
 The workspace is the `meetinghouse-technology` Django repository. The website
-code is separate from the sibling `meetinghouse-broadcast` repository. Git
-status includes the current Broadcast Logs, navigation, and notification UI
-work; preserve those changes when continuing development.
+code is separate from the sibling `meetinghouse-broadcast` repository. The
+working tree is not clean: it contains prior P1.1 production-security and UI
+changes plus the P1.2 backup/restore work. Preserve all of those local changes.
 
 The shared Django project is organized as follows:
 
@@ -44,6 +44,8 @@ The repository contains working code and tests for:
   reporting, and replacement planning.
 - Camera presets and documented broadcast workflows stored with equipment.
 - Operational notifications and public-safe training catalog publishing.
+- Operator-run SQLite backup, manifest verification, and isolated restore
+  workflows; see [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
 - The new read-only Broadcast Logs page, which reads the existing controller
   text logs and does not control the broadcast host.
 
@@ -58,8 +60,9 @@ notifications migration `0001`. The management app has no model migration.
 Broadcast Logs adds no database model or migration.
 
 Development Compose stores its database in the named Docker volume
-`meetinghouse_data`; no workspace-local database file is used. The container
-database was inspected read-only. Current record counts are:
+`meetinghouse_data`; no workspace-local database file is used. The counts
+below are from the earlier read-only December 1 inspection; P1.2 tests used
+separate disposable databases and did not alter this volume:
 
 | Record | Count |
 | --- | ---: |
@@ -91,15 +94,16 @@ out in the handoff remain in the suite and pass. The assessment form defaults
 to the full scope and requires follow-up notes with the message “Enter the
 action needed.”
 
-The last recorded full Django test run passed all 184 tests in the development
-web container. The 14 focused Broadcast Logs tests passed, and the standalone
-Django system check reported no issues. The current notification spacing and
-training-profile access tests were added after that run and remain unverified:
-this environment could not connect to Docker (`sudo` is blocked by the
-container's `no new privileges` setting, and direct Docker socket access is
-denied). The two historical room-assessment cases passed in the prior suite.
-Tests emit a non-failing development warning that `/app/staticfiles/` is not
-present. Rerun checks from the host before deployment:
+On December 7, 2026, the full Django test suite passed all 216 tests. The 13
+focused backup/recovery tests include a disposable end-to-end restore with
+representative records across inventory, assessments, maintenance,
+compatibility, training publication history, and notifications. The
+restored database passed `check`, `makemigrations --check --dry-run`, and
+`migrate --plan` under an isolated `DJANGO_DB_PATH`. Standalone checks reported
+no system issues, no model changes, and no pending migrations. Compose
+configuration validation and `git diff --check` passed. Tests emit a
+non-failing development warning that `/app/staticfiles/` is not present.
+No production database or deployment was accessed.
 
 ```sh
 sudo docker compose exec web python manage.py check

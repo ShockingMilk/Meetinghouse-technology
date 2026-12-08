@@ -20,6 +20,7 @@ services:
 
     volumes:
       - meetinghouse_prod_data:/app/data
+      - ${MEETINGHOUSE_BACKUP_PATH:-meetinghouse_prod_backups}:/backups
 
     expose:
       - "8000"
@@ -44,3 +45,4 @@ services:
 
 volumes:
   meetinghouse_prod_data:
+  meetinghouse_prod_backups:

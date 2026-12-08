@@ -89,6 +89,10 @@ DATABASES = {
     }
 }
 
+# Docker mounts this directory from a dedicated persistent backup volume.
+# Local operators can select another existing protected destination per command.
+MEETINGHOUSE_BACKUP_DIR = os.environ.get('MEETINGHOUSE_BACKUP_DIR', '/backups')
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': (

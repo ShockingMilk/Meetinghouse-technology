@@ -45,13 +45,22 @@ Here, “public network” means the building's public network; it does not mean
 
 1. Copy `.env.example` to `.env`.
 2. Set `DJANGO_SECRET_KEY` in `.env` to a unique random secret. Do not commit `.env`.
-3. Start the development server:
+3. Create the default backup directory outside the repository:
+
+   ```sh
+   mkdir -p ../meetinghouse-backups
+   ```
+
+   If you set `MEETINGHOUSE_BACKUP_PATH` in `.env`, create that protected
+   directory instead.
+
+4. Start the development server:
 
    ```sh
    docker compose up --build -d
    ```
 
-4. Check the migration state and Django configuration:
+5. Check the migration state and Django configuration:
 
    ```sh
    sudo docker compose exec web python manage.py showmigrations
@@ -65,14 +74,14 @@ Here, “public network” means the building's public network; it does not mean
    unless you intentionally changed a model. When a model change is intended,
    create and review its migration before applying it.
 
-5. Apply outstanding migrations and create an administrator only for a new database:
+6. Apply outstanding migrations and create an administrator only for a new database:
 
    ```sh
    sudo docker compose exec web python manage.py migrate
    sudo docker compose exec web python manage.py createsuperuser
    ```
 
-6. Visit the parts of the site:
+7. Visit the parts of the site:
 
    - <http://127.0.0.1:8000/> — management dashboard; sign in with the administrator account.
    - <http://127.0.0.1:8000/inventory/> — equipment inventory; sign-in required.
@@ -155,6 +164,11 @@ docker compose down
 ```
 
 The development database is stored in the named Docker volume `meetinghouse_data`. `docker compose down -v` deletes that volume and its database.
+
+Management backups use a separate persistent destination outside the source
+tree. See [docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md) for backup,
+verification, isolated restore, training-catalog recovery, and retention
+instructions.
 
 ## Local Python setup (optional)
 
